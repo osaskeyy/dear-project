@@ -5857,6 +5857,7 @@ const ph=()=>typeof phase!=='undefined'?phase:'';
 const st=t=>{const e=$('netSt');if(e)e.textContent=t};
 function connect(){
   const url=$('netUrl').value.trim();localStorage.setItem('dear_ws',url);
+  if(!url||/^local/i.test(url)){if(NET.ws&&NET.ws.close)try{NET.ws.close()}catch(e){}NET.ws=window.__localWS(NET.room,NET,onMsg,st);return}
   let ws;try{ws=new WebSocket(url)}catch(e){st('Bad server address');return}
   NET.ws=ws;st('Connecting…');
   ws.onopen=()=>{NET.tries=0;send({t:'join',room:NET.room,name:(typeof myP!=='undefined'&&myP&&myP.name)||'HERO'})};
@@ -5872,7 +5873,7 @@ function onMsg(m){
   else if(m.t==='leave'){const p=NET.peers[m.id];if(p)try{toast(p.name+' left')}catch(e){}delete NET.peers[m.id]}
   else if(m.t==='host'){NET.host=m.id===NET.id}
   else if(m.t==='full')st('Room is full (4 max)');
-  else if(m.t==='p'){const p=NET.peers[m.from];if(!p)return;if(p.fl!==m.fl||!p.init){p.x=m.x;p.y=m.y;p.init=1}p.tx=m.x;p.ty=m.y;p.f=m.f;p.hp=m.hp;p.mh=m.mh;p.fl=m.fl}
+  else if(m.t==='p'){const p=NET.peers[m.from];if(!p)return;if(p.fl!==m.fl||!p.init){p.x=m.x;p.y=m.y;p.init=1}p.tx=m.x;p.ty=m.y;p.f=m.f;p.hp=m.hp;p.mh=m.mh;p.fl=m.fl;p.z=m.z||0}
   else if(m.t==='s'){const p=NET.peers[m.from];if(p)p.sl={a:m.a,dir:m.d,sw:m.sw,th:m.th,fx:window.__sw.WFX[m.w],rar:m.r,col:m.c,t:0}}
   else if(m.t==='h'){if(m.fl!==FL)return;const e=E.find(q=>q.nid===m.n);if(e){NET.applying=true;try{dmgE(e,m.d)}finally{NET.applying=false}}}
   else if(m.t==='e'&&!NET.host){NET.tg={};m.a.forEach(r=>NET.tg[r[0]]=r);NET.tgT=0;NET.tgFl=m.fl}
@@ -5884,7 +5885,7 @@ const _dm=dmgE;dmgE=function(e,d){if(NET.on&&!NET.applying&&e&&e.nid!=null)send(
 const _sl=slash;slash=function(){const n=SL.length;_sl.apply(this,arguments);if(NET.on&&SL.length>n){const s=SL[n];send({t:'s',a:s.a,w:s.wid,d:s.dir,sw:s.sw,th:s.th?1:0,r:s.rar||0,c:s.col})}};
 const _up=update;update=function(dt){_up.apply(this,arguments);if(!NET.on||!play||!P)return;
   for(const id in NET.peers){const p=NET.peers[id],k=Math.min(1,dt*14);p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k;if(p.sl&&(p.sl.t+=dt)>.4)p.sl=null}
-  NET.ft+=dt;if(NET.ft>=.066){NET.ft=0;send({t:'p',x:Math.round(P.x*10)/10,y:Math.round(P.y*10)/10,f:Math.round((P.face||0)*100)/100,hp:P.hp|0,mh:P.maxHp|0,fl:FL})}
+  NET.ft+=dt;if(NET.ft>=.066){NET.ft=0;send({t:'p',x:Math.round(P.x*10)/10,y:Math.round(P.y*10)/10,f:Math.round((P.face||0)*100)/100,hp:P.hp|0,mh:P.maxHp|0,fl:FL,z:Math.round(window.__slime?__slime.z():0)})}
   if(NET.host){NET.et+=dt;if(NET.et>=.12){NET.et=0;send({t:'e',fl:FL,a:E.filter(e=>e.nid!=null).slice(0,90).map(e=>[e.nid,Math.round(e.x*10)/10,Math.round(e.y*10)/10,Math.round(e.hp)])})}}
   else if(NET.tgFl===FL){NET.tgT+=dt;const seen=NET.tg,k=Math.min(1,dt*12);
     for(let i=E.length-1;i>=0;i--){const e=E[i],r=seen[e.nid];if(r){if(Math.abs(r[1]-e.x)+Math.abs(r[2]-e.y)>80){e.x=r[1];e.y=r[2]}else{e.x+=(r[1]-e.x)*k;e.y+=(r[2]-e.y)*k}if(r[3]<e.hp)e.hp=r[3]}else if(e.nid!=null&&NET.tgT<.4&&Object.keys(seen).length)E.splice(i,1)}}
@@ -5892,7 +5893,7 @@ const _up=update;update=function(dt){_up.apply(this,arguments);if(!NET.on||!play
 function drawPeers(){
   if(!NET.on||!play)return;
   for(const id in NET.peers){const p=NET.peers[id];if(p.fl!==FL)continue;const x=Math.round(p.x),y=Math.round(p.y);
-    window.__slimePeer&&window.__slimePeer(id,p,x,y);
+    window.__slime.peer(cx,p,x,y);
     if(p.sl){const u=Math.min(1,p.sl.t/.34);window.__sw.drawSwingAt(x+Math.cos(p.sl.a)*2,y-4+Math.sin(p.sl.a)*2,p.sl,u)}
     cx.fillStyle='#0a0710';cx.fillRect(x-8,y-17,16,3);cx.fillStyle='#e0503f';cx.fillRect(x-7,y-16,Math.max(0,Math.round(14*p.hp/Math.max(1,p.mh))),1);
     cx.font='6px "Press Start 2P",monospace';cx.textAlign='center';cx.fillStyle='#000';cx.fillText(p.name,x+1,y-20);cx.fillStyle=p.col;cx.fillText(p.name,x,y-21);cx.textAlign='left'}
@@ -5900,9 +5901,9 @@ function drawPeers(){
 const _xo=xOver;xOver=function(){_xo.apply(this,arguments);drawPeers()};
 /* menu UI */
 const box=document.createElement('div');box.id='netBox';box.style.cssText='position:fixed;inset:0;z-index:60;display:none;background:rgba(5,6,14,.92);padding:24px 18px;overflow:auto';
-box.innerHTML='<h2 class="sectionTitle">ONLINE CO-OP · up to 4</h2><p class="muted" style="margin-bottom:12px">Host picks a room code, friends join with it. Everyone then starts a run — you all get the same dungeon.</p><input id="netUrl" style="width:100%;padding:13px;border-radius:11px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:14px system-ui;margin-bottom:10px" placeholder="ws://your-server:8080"><input id="netRoom" maxlength="8" style="width:100%;padding:13px;border-radius:11px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:16px system-ui;text-transform:uppercase;margin-bottom:10px" placeholder="ROOM CODE"><button class="btn" id="netHost" style="margin:0 0 10px"><span>HOST NEW ROOM</span></button><button class="btn" id="netJoin" style="margin:0 0 10px"><span>JOIN ROOM</span></button><button class="btn" id="netLeave" style="margin:0 0 10px;display:none;background:#3a1a24"><span>LEAVE ROOM</span></button><p id="netSt" class="muted" style="margin:10px 0">Offline</p><button class="back-link" id="netBack">← Back</button>';
+box.innerHTML='<h2 class="sectionTitle">ONLINE CO-OP · up to 4</h2><p class="muted" style="margin-bottom:12px">Host picks a room code, friends join with it. Server box: <b>local</b> = other tabs/windows on this device, no server needed; ws://… = online. Everyone then starts a run — you all get the same dungeon.</p><input id="netUrl" style="width:100%;padding:13px;border-radius:11px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:14px system-ui;margin-bottom:10px" placeholder="local  (or ws://your-server:8080)"><input id="netRoom" maxlength="8" style="width:100%;padding:13px;border-radius:11px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:16px system-ui;text-transform:uppercase;margin-bottom:10px" placeholder="ROOM CODE"><button class="btn" id="netHost" style="margin:0 0 10px"><span>HOST NEW ROOM</span></button><button class="btn" id="netJoin" style="margin:0 0 10px"><span>JOIN ROOM</span></button><button class="btn" id="netLeave" style="margin:0 0 10px;display:none;background:#3a1a24"><span>LEAVE ROOM</span></button><p id="netSt" class="muted" style="margin:10px 0">Offline</p><button class="back-link" id="netBack">← Back</button>';
 document.body.appendChild(box);
-$('netUrl').value=localStorage.getItem('dear_ws')||(location.protocol.indexOf('http')===0?(location.protocol==='https:'?'wss://':'ws://')+location.host:'ws://localhost:8080');
+$('netUrl').value=localStorage.getItem('dear_ws')||'local';
 const go=code=>{NET.room=code.toUpperCase().replace(/[^A-Z0-9]/g,'');if(NET.room.length<3){st('Room code needs 3-8 letters/numbers');return}$('netRoom').value=NET.room;NET.want=true;NET.tries=0;connect()};
 $('netHost').onclick=()=>go(Math.random().toString(36).slice(2,8));
 $('netJoin').onclick=()=>go($('netRoom').value);$('netLeave').onclick=leave;$('netBack').onclick=()=>box.style.display='none';
@@ -6618,122 +6619,90 @@ console.log('[DeAr] v7 co-op loaded');
   window.__dearPhysics = { drops, splats, goo };
 })();
 </script>
-<script>/* v12: slime hero (jelly body, hop squash, blink, bubbles, rings) + serverless co-op mesh + co-op HUD */
+<script>/* v12 SLIME HERO: rolling jelly body (you + co-op teammates), hop, and serverless same-device co-op transport */
 (function(){try{
-const TAU=6.2832,$=id=>document.getElementById(id),PAL=['#62d9ff','#f7c948','#ff7ac8','#ff6a4d'];
-const hex=(c,k)=>{const n=parseInt(c.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return k<0?`rgb(${r*(1+k)|0},${g*(1+k)|0},${b*(1+k)|0})`:`rgb(${r+(255-r)*k|0},${g+(255-g)*k|0},${b+(255-b)*k|0})`};
-const S=new Map();
-function slime(g,key,x,y,col,face,hp,z,lift){
-  let s=S.get(key);if(!s){s={x,y,vx:0,vy:0,ax:0,ay:0,jx:0,jy:0,jvx:0,jvy:0,ro:0,rb:0,ph:0,q:0,vq:0,lt:T0,bl:2,hit:0,pop:[],hp:null,z:0,zv:0,pt:0};S.set(key,s)}
-  let dt=T0-s.lt;s.lt=T0;if(dt<=0||dt>.1)dt=.016;z=z||0;
-  if(Math.abs(x-s.x)+Math.abs(y-s.y)>40){s.x=x;s.y=y}
-  const ovx=s.vx,ovy=s.vy,k=Math.min(1,dt*12),k2=Math.min(1,dt*8),R=7,gy=y+3;
-  s.vx+=((x-s.x)/dt-s.vx)*k;s.vy+=((y-s.y)/dt-s.vy)*k;s.x=x;s.y=y;
-  s.ax+=((s.vx-ovx)/dt-s.ax)*k2;s.ay+=((s.vy-ovy)/dt-s.ay)*k2;
-  s.jvx+=(-90*s.jx-7*s.jvx-s.ax*.3)*dt;s.jvy+=(-90*s.jy-7*s.jvy-s.ay*.3)*dt;
-  s.jx=Math.max(-3,Math.min(3,s.jx+s.jvx*dt));s.jy=Math.max(-3,Math.min(3,s.jy+s.jvy*dt));
-  const sp=Math.hypot(s.vx,s.vy),mv=sp>10;
-  s.rb+=(Math.max(0,Math.min(1,(sp-25)/40))-s.rb)*Math.min(1,dt*6);
-  s.ro+=(s.vx/R*s.rb+.5+(z>.5?6:0))*dt;
-  const pp=s.ph;s.ph+=mv?dt*9*(1-s.rb):0;const hop=mv?Math.abs(Math.sin(s.ph))*(1-s.rb):0;
-  if(Math.floor(s.ph/Math.PI)>Math.floor(pp/Math.PI)){s.vq+=7;s.pop.push({x,y:gy,a:1,r:3,k:0})}
-  const zv=(z-s.z)/dt;
-  if(s.z>1.5&&z<.4){s.vq+=Math.min(20,-s.zv/12+3);s.pop.push({x,y:gy,a:1,r:4,k:0},{x,y:gy,a:.8,r:1,k:0})}
-  if(s.z<.4&&z>=.4)s.vq-=9;
-  s.zv+=(zv-s.zv)*.5;s.z=z;
-  if(s.hp!==null&&hp<s.hp){s.vq-=14;s.hit=.35}s.hp=hp;
-  s.vq+=(-170*s.q-9*s.vq)*dt;s.q+=s.vq*dt;s.hit=Math.max(0,s.hit-dt);s.bl-=dt;
-  const t=T0,br=Math.sin(t*2.3)*.045*(1-s.rb*.6),q=Math.max(-.3,Math.min(.3,s.q*.05)),zs=Math.max(-.15,Math.min(.3,s.zv/450));
-  const W=R*(1-br+q-zs*.5+(mv?.05*(1-s.rb):0)),H=R*(1+br-q+zs+hop*.16)*.92,flat=H*(.82+Math.min(.18,z*.04));
-  const air=(lift?z:0)+hop*5+s.rb*Math.abs(Math.sin(s.ro*2))*.8,cy=gy-air-H;
-  const A=Math.atan2(s.vy,s.vx),ca=Math.cos(A),sa=Math.sin(A),st=mv?Math.min(.22,sp/800):0;
-  g.save();
-  if(z>.5){g.fillStyle=`rgba(0,0,0,${.4*Math.max(.3,1-z/40)})`;g.beginPath();g.ellipse(x,gy+(lift?0:z),W*(1-z*.02),2.2,0,0,TAU);g.fill()}
-  s.pt-=dt;if(s.rb>.5&&z<1&&s.pt<=0){s.pt=.07;s.pop.push({x:x-s.vx*.015,y:gy,a:.6,r:2.2+Math.random(),k:1})}
-  for(let i=s.pop.length-1;i>=0;i--){const p=s.pop[i];p.a-=dt*(p.k?1.6:3);if(p.a<=0){s.pop.splice(i,1);continue}
-    if(p.k){g.globalAlpha=p.a*.45;g.fillStyle=hex(col,-.15);g.beginPath();g.ellipse(p.x,p.y,p.r*1.4,p.r*.5,0,0,TAU);g.fill()}
-    else{p.r+=dt*14;g.strokeStyle=hex(col,.5);g.globalAlpha=p.a*.6;g.lineWidth=1;g.beginPath();g.ellipse(p.x,p.y,p.r,p.r*.35,0,0,TAU);g.stroke()}}
-  g.globalAlpha=1;
-  const N=22,pts=[];
-  for(let i=0;i<N;i++){const a=i/N*TAU,sn=Math.sin(a),w=1+.045*Math.sin(a*3+t*3.1+s.ro*.3)+.03*Math.sin(a*5-t*4.2);
-    let dx=Math.cos(a)*W*w,dy=sn*(sn>0?flat:H)*w;const al=(dx*ca+dy*sa)*(1+st),pe=(-dx*sa+dy*ca)*(1-st*.7),tp=sn<0?-sn:0;
-    pts.push([x+al*ca-pe*sa+s.jx*tp*1.2,cy+al*sa+pe*ca+s.jy*tp*.7])}
-  g.beginPath();for(let i=0;i<N;i++){const a=pts[i],b=pts[(i+1)%N],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;i?g.quadraticCurveTo(a[0],a[1],mx,my):g.moveTo(mx,my)}g.closePath();
-  const gr=g.createRadialGradient(x-W*.3,cy-H*.45,1,x,cy,W*1.4);gr.addColorStop(0,hex(col,.65));gr.addColorStop(.45,col);gr.addColorStop(1,hex(col,-.45));
-  g.globalAlpha=.96;g.fillStyle=gr;g.fill();g.globalAlpha=1;g.strokeStyle=hex(col,-.7);g.lineWidth=1.2;g.stroke();
-  if(s.hit>0){g.fillStyle=`rgba(255,255,255,${s.hit*1.6})`;g.fill()}
-  g.save();g.clip();
-  g.fillStyle=hex(col,-.3);g.globalAlpha=.45;g.beginPath();g.ellipse(x+Math.cos(s.ro)*W*.2-s.jx*.5,cy+Math.sin(s.ro)*H*.2+H*.15-s.jy*.4,W*.3,H*.26,0,0,TAU);g.fill();
-  for(let b=0;b<4;b++){const an=b*1.57+s.ro,rr=(.38+.12*Math.sin(t*1.3+b*2))*W;g.globalAlpha=.7;g.fillStyle=hex(col,.8);g.beginPath();g.arc(x+Math.cos(an)*rr,cy+Math.sin(an)*rr*.8*H/W,.6+b%2*.4,0,TAU);g.fill()}
-  g.globalAlpha=.5;g.strokeStyle=hex(col,.5);g.lineWidth=1.2;g.beginPath();g.ellipse(x,cy,W*.82,H*.86,0,.3,Math.PI-.3);g.stroke();
-  g.restore();
-  g.fillStyle='rgba(255,255,255,.78)';g.beginPath();g.ellipse(x-W*.4,cy-H*.5,W*.26,H*.15,-.55,0,TAU);g.fill();g.beginPath();g.arc(x-W*.08,cy-H*.66,.7,0,TAU);g.fill();
-  const fx=Math.cos(face)*1.8,fy=Math.sin(face),ey=cy-H*.05+fy*.6,oh=s.hit>0||(z>1&&s.zv>40);let bs=1;if(s.bl<0){bs=.12;if(s.bl<-.13){s.bl=2+Math.random()*3;bs=1}}
-  for(const o of[-2.5,2.5]){const ex=x+o+fx;g.fillStyle='#fff';g.beginPath();g.ellipse(ex,ey,1.9,(s.hit>0?1.1:z>1?2.5:2.1)*bs*(1-s.rb*.2),0,0,TAU);g.fill();g.fillStyle='#0a0710';g.beginPath();g.ellipse(ex+fx*.4,ey+fy*.5,.95,1.2*bs,0,0,TAU);g.fill()}
-  g.strokeStyle='#0a0710';g.lineWidth=.8;g.beginPath();if(oh)g.arc(x+fx*.6,ey+3.6,.9,0,TAU);else g.arc(x+fx*.6,ey+2.8,1.4,.2,Math.PI-.2);g.stroke();
-  g.restore();
-}
-window.__slimePeer=(id,p,x,y)=>{const i=Object.keys(NET.peers).indexOf(id);p.zs=(p.zs||0)+((p.z||0)-(p.zs||0))*.45;slime(cx,'p'+id,x,y,PAL[Math.max(0,i)%4],p.f||0,p.hp,p.zs,1)};
-/* jump physics: gravity, variable height (release to cut), jelly bounce, landing shockwave, brief hit-immunity at apex */
-const J_={z:0,vz:0,cd:0,buf:0,imp:0,b:0,zt:0,zs:0};window.__jump=J_;
-function press(){J_.buf=.12}
-function rel(){if(J_.vz>40)J_.vz*=.5}
-function land(im){try{__dearPhysics.goo(P.x,P.y,'slime',Math.min(16,6+im/20)|0,1)}catch(e){}J_.imp=im;if(im<100||typeof E==='undefined')return;
-  const r=22+im*.05,d=Math.min(14,3+im/45);for(const e of E.slice()){if(!(e.hp>0))continue;const dx=e.x-P.x,dy=e.y-P.y,m=Math.hypot(dx,dy);if(m<r){if(m>.1){e.x+=dx/m*6;e.y+=dy/m*6}try{dmgE(e,d)}catch(_){}}}}
-const _up=update;update=function(dt){_up.apply(this,arguments);if(typeof play==='undefined'||!play||!P)return;dt=Math.min(dt,.05);
-  J_.buf-=dt;J_.cd-=dt;
-  if(J_.buf>0&&J_.z<=0&&J_.cd<=0){J_.vz=165;J_.z=.01;J_.buf=0;J_.cd=1.1;J_.b=0}
-  if(J_.z>0)for(let i=0;i<2;i++){J_.vz-=720*dt/2;J_.z+=J_.vz*dt/2;
-    if(J_.z<=0){const im=-J_.vz;J_.z=0;if(im>60)land(im);if(im>120&&J_.b<1){J_.b++;J_.vz=im*.26;J_.z=.01}else{J_.vz=0;J_.b=0}break}}
-  if(NET.on&&NET.ws&&NET.ws.via&&(J_.z>0||J_.zs)){J_.zt-=dt;if(J_.zt<=0){J_.zt=.066;NET.ws.send(JSON.stringify({t:'j',z:Math.round(J_.z*10)/10}))}J_.zs=J_.z>0}};
-const _hu=hurt;hurt=function(){if(J_.z>6)return;return _hu.apply(this,arguments)};
-const _ell=ell;ell=function(g){if(inP&&J_.z>.5&&/^rgba\(0, 0, 0, 0\.(38|4)/.test(g.fillStyle))return;return _ell.apply(this,arguments)};
-const _bb=ballBody;let inP=0;
-ballBody=function(g){if(!inP||typeof P==='undefined'||!P)return _bb.apply(this,arguments);slime(g,'me',P.x,P.y,'#58c46a',P.face||0,P.hp,J_.z,0)};
-const _dp=drawP;drawP=function(){inP=1;cx.save();cx.translate(0,-J_.z);try{return _dp.apply(this,arguments)}finally{cx.restore();inP=0}};
-const jb=document.createElement('button');jb.className='b';jb.id='bJump';jb.innerHTML='<span class="ic">🟢</span>JUMP · K';jb.style.cssText='grid-column:1/-1;order:-1;height:52px';
-const bx=$('btns');if(bx)bx.appendChild(jb);
-jb.addEventListener('pointerdown',e=>{e.preventDefault();press()});['pointerup','pointercancel','pointerleave'].forEach(n=>jb.addEventListener(n,rel));
-addEventListener('keydown',e=>{if(!e.repeat&&e.key.toLowerCase()==='k')press()});addEventListener('keyup',e=>{if(e.key.toLowerCase()==='k')rel()});
-setInterval(()=>{jb.style.opacity=J_.cd>0?.55:1},100);
-/* serverless co-op: speaks the same protocol as the ws server, over claude room (published) or BroadcastChannel (tabs) */
-const OWS=window.WebSocket;
-class Mesh{
-  constructor(){this.readyState=0;this.id=Math.random().toString(36).slice(2,8);this.mem={};this.ready=false;setTimeout(()=>{this.readyState=1;this.onopen&&this.onopen()},30)}
-  app(m){this.onmessage&&this.onmessage({data:JSON.stringify(m)})}
-  order(){return[{id:this.id,ts:this.t0}].concat(Object.keys(this.mem).map(k=>({id:k,ts:this.mem[k].ts}))).sort((a,b)=>a.ts-b.ts||(a.id<b.id?-1:1))}
-  slot(id){return this.order().findIndex(m=>m.id===id)}
-  elect(){const h=this.order()[0].id;if(h!==this.lh){this.lh=h;this.ready&&this.app({t:'host',id:h})}}
-  async start(room,name){
-    this.room=room;this.name=name;this.t0=Date.now();let post=null;
-    try{const c=window.claude&&await claude.use('room');if(c){const r=await(c.join?c.join('dear-'+room):c);r.on('g',m=>{m.data&&m.data.from!==this.id&&this.rx(m.data)});post=d=>r.emit('g',d);this.via='room'}}catch(e){}
-    if(!post){const bc=new BroadcastChannel('dear-'+room);bc.onmessage=e=>{e.data&&e.data.from!==this.id&&this.rx(e.data)};post=d=>bc.postMessage(d);this.bc=bc;this.via='tabs'}
-    this.post=post;this.hb();this.iv=setInterval(()=>this.hb(),900);
-    setTimeout(()=>{if(this.readyState>1)return;if(Object.keys(this.mem).length>=4){this.app({t:'full'});return}this.ready=true;this.lh=this.order()[0].id;let h=0;for(const ch of room)h=(h*31+ch.charCodeAt(0))>>>0;
-      this.app({t:'welcome',id:this.id,host:this.lh===this.id,seed:h,peers:Object.keys(this.mem).map(k=>({id:k,name:this.mem[k].name,slot:this.slot(k)}))})},1400);
-    addEventListener('pagehide',()=>this.post&&this.post({t:'_bye',from:this.id}));
-  }
-  hb(){const now=Date.now();this.post({t:'_hi',from:this.id,name:this.name,ts:this.t0});for(const k in this.mem)if(now-this.mem[k].seen>3500)this.drop(k)}
-  drop(k){delete this.mem[k];this.ready&&this.app({t:'leave',id:k});this.elect()}
-  rx(m){
-    if(m.t==='_hi'){const known=this.mem[m.from];this.mem[m.from]={name:m.name,ts:m.ts,seen:Date.now()};if(!known&&this.ready){this.app({t:'join',id:m.from,name:m.name,slot:this.slot(m.from)});this.elect()}}
-    else if(m.t==='_bye'){this.mem[m.from]&&this.drop(m.from)}
-    else if(m.t==='j'){const p=window.NET.peers[m.from];if(p)p.z=m.z}
-    else if(this.ready)this.onmessage&&this.onmessage({data:JSON.stringify(m)});
-  }
-  send(s){let m;try{m=JSON.parse(s)}catch(e){return}if(m.t==='join'){this.start(m.room,m.name);return}if(this.ready&&this.post){m.from=this.id;this.post(m)}}
-  close(){clearInterval(this.iv);this.post&&this.post({t:'_bye',from:this.id});this.bc&&this.bc.close();this.readyState=3;this.onclose&&this.onclose()}
-}
-window.WebSocket=function(u,p){return(!u||!/^wss?:/i.test(u))?new Mesh():new OWS(u,p)};
-const nu=$('netUrl');if(nu){if(!localStorage.getItem('dear_ws')||/localhost/.test(nu.value))nu.value='local';nu.placeholder='local (no server) or ws://your-server:8080';
-  nu.insertAdjacentHTML('beforebegin','<p class="muted" style="margin:0 0 8px;font-size:12px">Server box: <b>local</b> = serverless co-op (other tabs, or friends on the same published page). Use ws:// only if you run a server.</p>')}
-/* co-op HUD: teammate HP chips + link status */
-const hud=document.createElement('div');hud.style.cssText='position:fixed;top:62px;left:8px;z-index:55;pointer-events:none;font:9px "Press Start 2P",monospace;display:none';document.body.appendChild(hud);
-setInterval(()=>{if(!NET.on||typeof play==='undefined'||!play){hud.style.display='none';return}hud.style.display='block';hud.textContent='';
-  const via=NET.ws&&NET.ws.via,hd=document.createElement('div');hd.textContent=(NET.host?'HOST':'GUEST')+' '+(Object.keys(NET.peers).length+1)+'/4'+(via?' · '+via:'');hd.style.cssText='color:#9aa;margin-bottom:3px';hud.appendChild(hd);
-  Object.keys(NET.peers).forEach((id,i)=>{const p=NET.peers[id],r=document.createElement('div'),n=document.createElement('span'),b=document.createElement('i');r.style.cssText='display:flex;gap:5px;align-items:center;margin-bottom:3px;text-shadow:1px 1px #000';n.textContent=p.name;n.style.color=PAL[i%4];b.style.cssText='display:block;height:4px;width:'+Math.round(36*Math.max(0,Math.min(1,p.hp/Math.max(1,p.mh))))+'px;background:#e0503f;box-shadow:0 0 0 1px #0a0710';r.append(n,b);hud.appendChild(r)})},250);
-console.log('[DeAr] v12 slime + mesh co-op loaded');
-}catch(e){console.error('[DeAr] v12 failed',e)}})();
+const TAU=Math.PI*2,N=20,mk=()=>({o:new Float32Array(N),v:new Float32Array(N),roll:0,sq:0,sv:0,px:null,py:0,vx:0,vy:0,z:0,zv:0,t:Math.random()*9,tl:0,own:0,pre:0,wr:0,fl:0,arm:0,gt:0});
+const S0=mk();S0.own=1;
+const dk=c=>typeof mixc==='function'?mixc(c,'#000000',.4):c,lt=c=>typeof mixc==='function'?mixc(c,'#ffffff',.45):c;
+const PT=[];
+function burst(x,y,imp,pc){const f=Math.min(1.4,.6+imp/160),c1=pc?pc[0]:'#58c46a',c2=pc?pc[1]:'#9be7a6',n=9+Math.min(7,imp/25|0);
+ PT.push({k:0,x:x,y:y+3,t:0,life:.32,c:c2,R:6+f*8});
+ for(let i=0;i<n;i++){const a=i/n*TAU+Math.random()*.5,sp=(28+Math.random()*34)*f;PT.push({k:1,x:x+Math.cos(a)*3,y:y+3+Math.sin(a)*1.5,z:1,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.55,vz:35+Math.random()*55*f,r:.9+Math.random()*1.2,c:Math.random()<.5?c1:c2,t:0,life:.5+Math.random()*.3})}
+ for(let i=0;i<4;i++)PT.push({k:2,x:x+(Math.random()-.5)*12*f,y:y+3+(Math.random()-.5)*4,t:0,life:1.1,r:1.5+Math.random()*2*f,c:c1})}
+function ptStep(dt){for(let i=PT.length-1;i>=0;i--){const p=PT[i];p.t+=dt;if(p.t>=p.life){PT.splice(i,1);continue}
+ if(p.k===1){p.vz-=380*dt;p.z+=p.vz*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.z<=0){p.z=0;p.vz*=-.25;p.vx*=.5;p.vy*=.5;if(Math.abs(p.vz)<8){p.k=2;p.t=p.life*.35;p.r*=1.3}}}}}
+function ptDraw(){const c=cx;c.save();for(const p of PT){const u=p.t/p.life;
+ if(p.k===0){const R=p.R*Math.sqrt(u)+2;c.globalAlpha=(1-u)*.55;c.strokeStyle=p.c;c.lineWidth=1.3*(1-u)+.4;c.beginPath();c.ellipse(p.x,p.y,R,R*.4,0,0,TAU);c.stroke()}
+ else if(p.k===2){c.globalAlpha=(1-u*u)*.7;c.fillStyle=p.c;c.beginPath();c.ellipse(p.x,p.y,p.r*(1-u*.4),p.r*.45*(1-u*.4),0,0,TAU);c.fill()}
+ else{c.globalAlpha=.3;c.fillStyle='#000';c.beginPath();c.ellipse(p.x,p.y,p.r,p.r*.45,0,0,TAU);c.fill();const st=Math.min(1.6,1+Math.abs(p.vz)/140);c.globalAlpha=1;c.fillStyle=p.c;c.beginPath();c.ellipse(p.x,p.y-p.z,p.r/Math.sqrt(st),p.r*st,0,0,TAU);c.fill()}}c.restore()}
+function ripple(s,k){for(let i=0;i<N;i++)s.v[i]+=Math.sin(i/N*TAU*3)*k*.1+Math.sin(i/N*TAU)*k*.06}
+function land(s){const imp=-s.zv;s.z=0;s.zv=0;if(imp>40){s.sv-=Math.min(3.4,imp/50);ripple(s,60);burst(s.px,s.py,imp,s.pc)}}
+function step(s,x,y,dt){dt=Math.max(.001,Math.min(dt,.05));s.t+=dt;
+ if(s.px===null){s.px=x;s.py=y}
+ const ivx=(x-s.px)/dt,ivy=(y-s.py)/dt;s.px=x;s.py=y;
+ if(Math.hypot(ivx,ivy)>450){s.vx=s.vy=0;return}
+ const k=Math.min(1,dt*16),ax=(ivx-s.vx)/dt,ay=(ivy-s.vy)/dt;s.vx+=(ivx-s.vx)*k;s.vy+=(ivy-s.vy)*k;
+ const sp=Math.hypot(s.vx,s.vy),dir=Math.abs(s.vx)>=Math.abs(s.vy)*.4?Math.sign(s.vx):Math.sign(s.vy);
+ if(s.z<.5&&Math.abs(s.zv)<8){s.wr=dir*sp/5.5;s.roll+=s.wr*dt;s.sv+=Math.cos(s.roll*2)*sp*dt*.9}else s.roll+=s.wr*dt*.92;
+ for(let i=0;i<N;i++){const a=i/N*TAU,l=s.o[(i+N-1)%N],r=s.o[(i+1)%N],f=-(ax*Math.cos(a)+ay*Math.sin(a))*.45;
+  s.v[i]+=(f-140*s.o[i]-7*s.v[i]+40*((l+r)/2-s.o[i]))*dt;s.o[i]=Math.max(-3,Math.min(3,s.o[i]+s.v[i]*dt))}
+ s.sv+=(-260*s.sq-10*s.sv)*dt;s.sq+=s.sv*dt;
+ const air=s.z>.5;s.fl+=((air?-Math.max(-1,Math.min(1,s.zv/200)):0)-s.fl)*Math.min(1,dt*9);
+ if(s.own){if(s.pre>0){s.pre-=dt;s.sv+=(-.32-s.sq)*500*dt;if(s.pre<=0){s.zv=125;s.sv+=3.4;ripple(s,-34)}}
+  else if(s.z>0||s.zv){s.zv-=420*dt;s.z+=s.zv*dt;if(s.z<=0)land(s)}
+ }}
+function draw(c,x,y,s,o){
+ s.pc=[o.c1,o.c2];
+ const r=o.r||6,q=Math.max(-.4,Math.min(.4,s.sq)),sp=Math.hypot(s.vx,s.vy),st=Math.min(.15,sp/1000),
+  z=s.z,vs=Math.max(-.5,Math.min(.5,s.zv/260)),tail=z>.5?Math.min(2.8,Math.abs(s.zv)/45):0,rx=r*(1-q*.7+st*.6-Math.abs(vs)*.28),ry=r*(1+q-st*.4+Math.abs(vs)*.38),base=y+3-z,cy=base-ry,fo=s.fl*ry*.4;
+ if(z>.5){c.fillStyle='rgba(0,0,0,'+Math.max(.12,.38-z/70)+')';c.beginPath();c.ellipse(x,y+3,Math.max(2,r-z*.12),1.6,0,0,TAU);c.fill()}
+ const pts=[];for(let i=0;i<N;i++){const a=i/N*TAU,sa=Math.sin(a),e=s.o[i]+tail*Math.pow(Math.max(0,s.zv>0?sa:-sa),3),py=cy+sa*(ry+e);pts.push([x+Math.cos(a)*(rx+e),z>.5?py:Math.min(base,py)])}
+ c.save();c.beginPath();let p=pts[N-1],n=pts[0];c.moveTo((p[0]+n[0])/2,(p[1]+n[1])/2);
+ for(let i=0;i<N;i++){p=pts[i];n=pts[(i+1)%N];c.quadraticCurveTo(p[0],p[1],(p[0]+n[0])/2,(p[1]+n[1])/2)}c.closePath();
+ const g=c.createRadialGradient(x-rx*.35,cy-ry*.45,1,x,cy,Math.max(rx,ry)*1.25);g.addColorStop(0,o.c2);g.addColorStop(.55,o.c1);g.addColorStop(1,o.c0);
+ c.fillStyle=g;c.fill();c.lineWidth=1.3;c.strokeStyle='#0a0710';c.stroke();c.clip();
+ c.globalAlpha=.28;c.strokeStyle='#fff';c.lineWidth=1.2;c.beginPath();c.arc(x,cy+fo*.5,rx*.62,s.roll,s.roll+2.1);c.stroke();
+ c.globalAlpha=.4;c.fillStyle=o.c0;c.beginPath();c.arc(x+Math.cos(s.roll)*rx*.38,cy+fo+Math.sin(s.roll)*ry*.3,r*.3,0,TAU);c.fill();
+ c.globalAlpha=.6;c.fillStyle='#fff';for(let k=0;k<3;k++){const a=s.roll*(1+k*.35)+k*2.2;c.beginPath();c.arc(x+Math.cos(a)*rx*(.3+.14*k),cy+fo*(1+.5*k)+Math.sin(a)*ry*(.28+.12*k),.8+.25*k,0,TAU);c.fill()}
+ c.restore();
+ c.globalAlpha=.55;c.fillStyle='#fff';c.beginPath();c.ellipse(x-rx*.38,cy-ry*.5,rx*.28,ry*.16,-.5,0,TAU);c.fill();c.globalAlpha=1;
+ const fa=o.face||0,fx=Math.cos(fa)*r*.32,fy=Math.sin(fa)*r*.18,air=z>.5,up=air&&s.zv>45,dn=air&&s.zv<-45,sqz=!air&&q<-.16,
+  bl=sqz?.18:dn?.7:(s.t%3.6)<.12?.25:1,ew=up?2.1:1.7,eh=(up?2.5:dn?1.6:1.9)*bl,po=up?-.6:dn?.5:0;
+ for(const sx of[-1,1]){const ex=x+fx+sx*r*.34,ey=cy-r*.08+fy;c.fillStyle='#fff';c.beginPath();c.ellipse(ex,ey,ew,eh,0,0,TAU);c.fill();c.fillStyle='#0a0710';c.beginPath();c.arc(ex+Math.cos(fa)*.7,ey+Math.sin(fa)*.5+po,.85*bl+.1,0,TAU);c.fill()}
+ const mx=x+fx,my=cy+r*.3+fy;c.strokeStyle=c.fillStyle='#0a0710';c.lineWidth=.8;c.beginPath();
+ if(up){c.ellipse(mx,my,1.1,1.5,0,0,TAU);c.fill()}else if(dn){c.ellipse(mx,my+.3,1.3,1.8,0,0,TAU);c.fill()}
+ else if(sqz){c.moveTo(mx-1.6,my);c.lineTo(mx+1.6,my);c.stroke()}else if(air){c.arc(mx,my-.6,2,.1,Math.PI-.1);c.stroke()}else{c.arc(mx,my-.3,1.5,.2,Math.PI-.2);c.stroke()}}
+function pal(L){const b=typeof BODY!=='undefined'&&L&&(L.c|0)>0&&BODY[L.c|0];return b?[dk(b[0]),b[0],b[1]]:['#2f8a45','#58c46a','#9be7a6']}
+window.__slime={pt:PT,z:()=>S0.z,peer(c,p,x,y){const s=p.sm||(p.sm=mk()),n=performance.now();const dt=Math.max(.008,(n-(s.tl||n-16))/1000),nz=p.z||0,was=s.z;step(s,p.x,p.y,dt);s.zv+=((nz-was)/dt-s.zv)*Math.min(1,dt*20);s.z=nz;if(was>.5&&nz<=.5)land(s);s.tl=n;draw(c,x,y,s,{c0:dk(p.col),c1:p.col,c2:lt(p.col),face:p.f,r:6.2})}};
+let live=0;const _bb=ballBody;
+ballBody=function(g,x,cy,rx,ry,L,fx,fy){if(!live||typeof P==='undefined'||!P)return _bb.apply(this,arguments);live=0;const k=pal(L);draw(g,Math.round(P.x),Math.round(P.y),S0,{c0:k[0],c1:k[1],c2:k[2],face:P.face,r:6.2})};
+const _dp=drawP;drawP=function(){live=1;try{return _dp.apply(this,arguments)}finally{live=0}};
+const _up=update;update=function(dt){_up.apply(this,arguments);if(typeof play==='undefined'||!play||!P){S0.px=null;PT.length=0;return}step(S0,P.x,P.y,dt);ptStep(Math.min(dt,.05))};
+const _xo=xOver;xOver=function(){_xo.apply(this,arguments);if(typeof play!=='undefined'&&play&&PT.length)ptDraw()};
+function hop(){if(typeof play==='undefined'||!play||!P||S0.z>0||S0.zv||S0.pre>0)return;S0.pre=.07}
+window.__slime.hop=hop;
+const bar=document.getElementById('btns');if(bar){const b=document.createElement('button');b.className='b';b.id='bJump';b.innerHTML='<span class="ic">🟢</span>JUMP';b.addEventListener('pointerdown',e=>{e.preventDefault();hop()});bar.appendChild(b)}
+addEventListener('keydown',e=>{if((e.key==='j'||e.key==='J')&&!e.repeat)hop()});
+/* serverless co-op: same-device tabs/windows via BroadcastChannel, speaking the same protocol as the ws server */
+window.__localWS=function(room,NET,onMsg,st){
+ const id=Math.random().toString(36).slice(2,8),nm=()=>(typeof myP!=='undefined'&&myP&&myP.name)||'HERO',bc=new BroadcastChannel('dear-'+room),seen={},ws={readyState:1};
+ let seed=7;for(const ch of room)seed=(seed*31+ch.charCodeAt(0))>>>0;
+ const ord=()=>[id].concat(Object.keys(seen)).sort(),emit=m=>{try{bc.postMessage(Object.assign({from:id},m))}catch(e){}};
+ let hid=id;
+ const upd=()=>{const h=ord()[0];if(h!==hid){hid=h;onMsg({t:'host',id:h})}st('Room '+room+' · '+ord().length+'/4 · '+(h===id?'HOST':'GUEST')+' (same device) — pick a subject and start')};
+ const add=(f,n)=>{if(seen[f]){seen[f].ts=Date.now();return}seen[f]={ts:Date.now()};onMsg({t:'join',id:f,name:n||'HERO',slot:ord().indexOf(f)});upd()};
+ const drop=f=>{if(!seen[f])return;delete seen[f];onMsg({t:'leave',id:f});upd()};
+ bc.onmessage=ev=>{const m=ev.data;if(!m||m.from===id||(m.to&&m.to!==id))return;const f=m.from;
+  if(m.t==='hi'){if(!seen[f]&&ord().length>=4){emit({t:'full',to:f});return}add(f,m.name);if(!m.to)emit({t:'hi',name:nm(),to:f});return}
+  if(m.t==='bye'){drop(f);return}if(m.t==='full'){onMsg({t:'full'});return}
+  if(!seen[f])return;seen[f].ts=Date.now();if(m.t!=='ping')onMsg(m)};
+ const iv=setInterval(()=>{emit({t:'ping'});const n=Date.now();for(const f in seen)if(n-seen[f].ts>4000)drop(f)},1000);
+ ws.send=s=>{try{emit(JSON.parse(s))}catch(e){}};
+ ws.close=()=>{emit({t:'bye'});clearInterval(iv);bc.close();ws.readyState=3};
+ addEventListener('pagehide',()=>{if(ws.readyState===1)emit({t:'bye'})});
+ onMsg({t:'welcome',id:id,host:true,seed:seed,peers:[]});emit({t:'hi',name:nm()});return ws};
+console.log('[DeAr] v12 slime + local co-op loaded');
+}catch(e){console.error('slime layer failed',e)}})();
 </script>
 </body>
 </html>
